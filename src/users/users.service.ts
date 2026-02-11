@@ -4,19 +4,16 @@ import { User } from './entity/user.entity';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { UsersRepository } from './users.repository';
 
-@Injectable()
 export class UsersService {
   constructor(
     @InjectRepository(User)
-    private readonly usersRepository: EntityRepository<User>,
-    private readonly em: EntityManager,
+    private readonly usersRepository: UsersRepository,
   ) {}
 
   public async create(createUserDto: CreateUserDto): Promise<User> {
-    const user = this.usersRepository.create(createUserDto);
-    await this.em.persist(user).flush();
-    return user;
+    return this.usersRepository.createAndSave(createUserDto);
   }
 
   public async findAll(): Promise<User[]> {
@@ -24,7 +21,7 @@ export class UsersService {
   }
 
   public async findById(userId: number): Promise<User> {
-    const user = await this.usersRepository.findOne({ id: userId });
+    const user = await this.usersRepository.findById(userId);
 
     if (!user) {
       throw new NotFoundException(`User with ID: ${userId} not found`);
@@ -37,29 +34,23 @@ export class UsersService {
     updateUserDto: UpdateUserDto,
     userId: number,
   ): Promise<User> {
-    const user = await this.usersRepository.findOne({ id: userId });
+    const user = await this.usersRepository.findById(userId);
 
     if (!user) {
       throw new NotFoundException(`User with ID: ${userId} not found`);
     }
 
-    this.usersRepository.assign(user, updateUserDto, {
-      ignoreUndefined: true,
-    });
-
-    await this.em.flush();
-
-    return user;
+    return this.usersRepository.updateAndFlush(user, updateUserDto);
   }
 
   public async delete(userId: number) {
-    const user = await this.usersRepository.findOne({ id: userId });
+    const user = await this.usersRepository.findById(userId);
 
     if (!user) {
       throw new NotFoundException(`User with ID: ${userId} not found`);
     }
 
-    await this.em.remove(user).flush();
+    await this.usersRepository.deleteAndFlush(user);
 
     return {
       message: 'User deleted successfully',
