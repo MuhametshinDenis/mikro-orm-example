@@ -1,0 +1,9 @@
+@userId = 1
+
+PATCH {{baseUrl}}/users/{{userId}}
+Content-Type: application/json
+
+{
+  "email": "example@example.com",
+  "password": "password"
+}
